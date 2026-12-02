@@ -40,10 +40,25 @@ const isMuslFromFilesystem = () => {
 }
 
 const isMuslFromReport = () => {
+  const reportApi = process.report
+  if (!reportApi || typeof reportApi.getReport !== 'function') {
+    return null
+  }
   let report = null
-  if (process.report && typeof process.report.getReport === 'function') {
-    process.report.excludeNetwork = true
-    report = process.report.getReport()
+  let excludeNetwork
+  try {
+    excludeNetwork = reportApi.excludeNetwork
+    reportApi.excludeNetwork = true
+    report = reportApi.getReport()
+  } catch {
+    return null
+  } finally {
+    try {
+      reportApi.excludeNetwork = excludeNetwork
+    } catch {
+      // A host-supplied report object may be read-only. Detection then falls
+      // back to the filesystem and child-process probes below.
+    }
   }
   if (!report) {
     return null
